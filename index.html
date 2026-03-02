@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全球世界时间 & 天气</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Outfit:wght@400;700&display=swap');
+
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --accent: #3b82f6;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg-color);
+            background-image:
+                radial-gradient(circle at 15% 50%, rgba(59, 130, 246, 0.15), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(168, 85, 247, 0.15), transparent 25%),
+                radial-gradient(circle at 50% 80%, rgba(16, 185, 129, 0.15), transparent 25%);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 60px 20px;
+        }
+
+        .header-container {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin: 0 0 1rem 0;
+            background: linear-gradient(135deg, #60a5fa, #c084fc, #34d399);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .local-time-card {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 100px;
+            padding: 10px 30px;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 20px;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.1);
+        }
+
+        .local-time-card span {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            color: #93c5fd;
+            letter-spacing: 1px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 24px;
+            width: 100%;
+            max-width: 1400px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 30px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 100%;
+            background: radial-gradient(800px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(255, 255, 255, 0.06), transparent 40%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px -5px rgba(0, 0, 0, 0.3), 0 10px 20px -5px rgba(0, 0, 0, 0.2);
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .card-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 20px;
+        }
+
+        .city-name {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin: 0;
+            color: #f8fafc;
+        }
+
+        .timezone-badge {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .time {
+            font-family: 'Outfit', sans-serif;
+            font-size: 4rem;
+            font-weight: 700;
+            margin: 0;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -2px;
+            line-height: 1;
+            background: linear-gradient(to bottom, #ffffff, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .time .seconds {
+            font-size: 2rem;
+            color: rgba(255, 255, 255, 0.6);
+            -webkit-text-fill-color: rgba(255, 255, 255, 0.6);
+            margin-left: 4px;
+        }
+
+        .date-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 16px;
+        }
+
+        .date {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .day-diff {
+            display: inline-flex;
+            align-items: center;
+            font-size: 0.85rem;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .diff-today {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+        }
+
+        .diff-tomorrow {
+            background: rgba(168, 85, 247, 0.15);
+            color: #c084fc;
+        }
+
+        .diff-yesterday {
+            background: rgba(244, 63, 94, 0.15);
+            color: #fb7185;
+        }
+
+        .click-hint {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.3);
+            margin-top: 15px;
+            transition: color 0.3s;
+        }
+
+        .card:hover .click-hint {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .weather-card {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 32px;
+            padding: 40px;
+            width: 90%;
+            max-width: 450px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transform: translateY(20px) scale(0.95);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .weather-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6, #10b981);
+        }
+
+        .modal-overlay.active .weather-card {
+            transform: translateY(0) scale(1);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.2rem;
+            transition: all 0.2s;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: rotate(90deg);
+        }
+
+        .weather-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .weather-city {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0 0 8px 0;
+        }
+
+        .weather-status {
+            color: #94a3b8;
+            font-size: 1.1rem;
+        }
+
+        .weather-main {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+
+        .weather-icon {
+            font-size: 5rem;
+            margin-bottom: 10px;
+            line-height: 1;
+            filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.2));
+        }
+
+        .temperature {
+            font-family: 'Outfit', sans-serif;
+            font-size: 4.5rem;
+            font-weight: 700;
+            line-height: 1;
+            letter-spacing: -2px;
+        }
+
+        .weather-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 24px;
+            border-radius: 20px;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .detail-label {
+            color: #94a3b8;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .detail-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .loader {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top-color: #3b82f6;
+            animation: spin 1s ease-in-out infinite;
+            margin: 40px auto;
+        }
+
+        .loading-container {
+            text-align: center;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+
+            .grid {
+                grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            }
+
+            .time {
+                font-size: 3.2rem;
+            }
+
+            .time .seconds {
+                font-size: 1.6rem;
+            }
+
+            .weather-card {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header-container">
+        <h1>全球时间中心</h1>
+        <div class="subtitle">掌握全球最热门城市的实时动态，精准同步世界节拍。点击卡片查看实时天气。</div>
+        <div class="local-time-card" id="local-time-container" style="display: none;">
+            <span id="local-timezone-label">本地时间</span>
+            <span id="local-time">--:--:--</span>
+        </div>
+    </div>
+
+    <div class="grid" id="clock-grid"></div>
+
+    <!-- Weather Modal Overlay -->
+    <div class="modal-overlay" id="weather-modal">
+        <div class="weather-card">
+            <button class="close-btn" id="close-modal">&times;</button>
+
+            <div id="weather-loading" class="loading-container">
+                <div class="loader"></div>
+                <div style="color: #94a3b8; margin-top: 15px;">获取实况天气中...</div>
+            </div>
+
+            <div id="weather-content" style="display: none;">
+                <div class="weather-header">
+                    <h2 class="weather-city" id="w-city-name">北京</h2>
+                    <div class="weather-status" id="w-status">晴空万里</div>
+                </div>
+
+                <div class="weather-main">
+                    <div class="weather-icon" id="w-icon">☀️</div>
+                    <div class="temperature"><span id="w-temp">--</span>°C</div>
+                </div>
+
+                <div class="weather-details">
+                    <div class="detail-item">
+                        <span class="detail-label">湿度</span>
+                        <span class="detail-value" id="w-humidity">--%</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">风速</span>
+                        <span class="detail-value"><span id="w-wind">--</span> km/h</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+    // Cities data with coordinates for Open-Meteo API
+    const cities = [
+      { name: '北京', timezone: 'Asia/Shanghai', lat: 39.9042, lon: 116.4074 },
+      { name: '香港', timezone: 'Asia/Hong_Kong', lat: 22.3193, lon: 114.1694 },
+      { name: '东京', timezone: 'Asia/Tokyo', lat: 35.6895, lon: 139.6917 },
+      { name: '新加坡', timezone: 'Asia/Singapore', lat: 1.3521, lon: 103.8198 },
+      { name: '悉尼', timezone: 'Australia/Sydney', lat: -33.8688, lon: 151.2093 },
+      { name: '迪拜', timezone: 'Asia/Dubai', lat: 25.2048, lon: 55.2708 },
+      { name: '莫斯科', timezone: 'Europe/Moscow', lat: 55.7558, lon: 37.6173 },
+      { name: '巴黎', timezone: 'Europe/Paris', lat: 48.8566, lon: 2.3522 },
+      { name: '伦敦', timezone: 'Europe/London', lat: 51.5074, lon: -0.1278 },
+      { name: '纽约', timezone: 'America/New_York', lat: 40.7128, lon: -74.0060 },
+      { name: '旧金山', timezone: 'America/Los_Angeles', lat: 37.7749, lon: -122.4194 },
+      { name: '圣保罗', timezone: 'America/Sao_Paulo', lat: -23.5505, lon: -46.6333 }
+    ];
+
+    const grid = document.getElementById('clock-grid');
+
+    // Create cards
+    cities.forEach((city, index) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      
+      // Interactive mouse hover glow effect
+      card.onmousemove = e => {
+        const rect = card.getBoundingClientRect(),
+              x = e.clientX - rect.left,
+              y = e.clientY - rect.top;
+        card.style.setProperty('--mouse-x', `${x}px`);
+        card.style.setProperty('--mouse-y', `${y}px`);
+      };
+
+      // Click event to show weather
+      card.onclick = () => openWeatherModal(city);
+
+      card.innerHTML = `
+        <div class="card-content">
+          <div class="card-header">
+            <h2 class="city-name">${city.name}</h2>
+            <div class="timezone-badge">${city.timezone.split('/')[1].replace('_', ' ')}</div>
+          </div>
+          <div class="time" id="time-${index}">--:--<span class="seconds">--</span></div>
+          <div class="date-row">
+            <span class="date" id="date-${index}">----</span>
+            <span id="diff-${index}" class="day-diff diff-today">今天</span>
+          </div>
+          <div class="click-hint">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17.5 19c.8 0 1.5-.7 1.5-1.5V6a3 3 0 0 0-6 0v11.5c0 .8.7 1.5 1.5 1.5Z"/>
+              <path d="M12 11.5v6c0 .8-.7 1.5-1.5 1.5H9c-1.7 0-3-1.3-3-3v-5c0-.8.7-1.5 1.5-1.5H9"/>
+              <path d="M12 11.5V4a2 2 0 0 0-4 0v7.5"/>
+              <path d="M15 11.5V8a2 2 0 0 1 4 0v3.5"/>
+            </svg>
+            <span>查看当地天气</span>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    const localTimeEl = document.getElementById('local-time');
+    const localTimeContainer = document.getElementById('local-time-container');
+
+    function updateClocks() {
+      const now = new Date();
+      const localDateStr = now.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '-');
+      localTimeEl.textContent = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(now);
+      localTimeContainer.style.display = 'inline-flex';
+
+      cities.forEach((city, index) => {
+        try {
+          const timeOptions = { timeZone: city.timezone, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
+          const dateOptions = { timeZone: city.timezone, weekday: 'long', month: 'short', day: 'numeric' };
+          const isoDateOptions = { timeZone: city.timezone, year: 'numeric', month: '2-digit', day: '2-digit' };
+
+          const timeString = new Intl.DateTimeFormat('en-GB', timeOptions).format(now);
+          const [hours, minutes, seconds] = timeString.split(':');
+          
+          const dateString = new Intl.DateTimeFormat('zh-CN', dateOptions).format(now);
+          const targetDateRaw = new Intl.DateTimeFormat('zh-CN', isoDateOptions).format(now);
+          const targetDateStr = targetDateRaw.replace(/\//g, '-');
+
+          document.getElementById(`time-${index}`).innerHTML = `${hours}:${minutes}<span class="seconds">${seconds}</span>`;
+          document.getElementById(`date-${index}`).textContent = dateString;
+
+          const diffEl = document.getElementById(`diff-${index}`);
+          if (targetDateStr > localDateStr) {
+            diffEl.textContent = '明天';
+            diffEl.className = 'day-diff diff-tomorrow';
+          } else if (targetDateStr < localDateStr) {
+            diffEl.textContent = '昨天';
+            diffEl.className = 'day-diff diff-yesterday';
+          } else {
+            diffEl.textContent = '今天';
+            diffEl.className = 'day-diff diff-today';
+          }
+        } catch (e) {
+          console.error("Error formatting timezone:", city.timezone, e);
+        }
+      });
+    }
+
+    updateClocks();
+    setInterval(updateClocks, 1000);
+
+    // Weather Feature Logic
+    const modal = document.getElementById('weather-modal');
+    const closeBtn = document.getElementById('close-modal');
+    const weatherLoading = document.getElementById('weather-loading');
+    const weatherContent = document.getElementById('weather-content');
+
+    // Weather code mapping (WMO codes)
+    const weatherMap = {
+      0: { text: "晴朗", icon: "☀️" },
+      1: { text: "晴间多云", icon: "🌤️" },
+      2: { text: "多云", icon: "⛅" },
+      3: { text: "阴天", icon: "☁️" },
+      45: { text: "雾", icon: "🌫️" },
+      48: { text: "结霜雾", icon: "🌫️" },
+      51: { text: "轻毛毛雨", icon: "🌧️" },
+      53: { text: "毛毛雨", icon: "🌧️" },
+      55: { text: "强毛毛雨", icon: "🌧️" },
+      56: { text: "轻度冻毛毛雨", icon: "🌨️" },
+      57: { text: "重度冻毛毛雨", icon: "🌨️" },
+      61: { text: "小雨", icon: "🌧️" },
+      63: { text: "中雨", icon: "🌧️" },
+      65: { text: "大雨", icon: "🌧️" },
+      66: { text: "轻度冻雨", icon: "🌧️" },
+      67: { text: "重度冻雨", icon: "🌧️" },
+      71: { text: "小雪", icon: "❄️" },
+      73: { text: "中雪", icon: "❄️" },
+      75: { text: "大雪", icon: "❄️" },
+      77: { text: "雪粒", icon: "❄️" },
+      80: { text: "阵雨 (轻度)", icon: "🌦️" },
+      81: { text: "阵雨 (中度)", icon: "🌦️" },
+      82: { text: "强烈阵雨", icon: "🌧️" },
+      85: { text: "小阵雪", icon: "🌨️" },
+      86: { text: "强阵雪", icon: "🌨️" },
+      95: { text: "雷暴", icon: "⛈️" },
+      96: { text: "雷暴伴轻度冰雹", icon: "⛈️" },
+      99: { text: "雷暴伴重度冰雹", icon: "⛈️" }
+    };
+
+    function getWeatherInfo(code) {
+      return weatherMap[code] || { text: "未知", icon: "🌈" };
+    }
+
+    async function openWeatherModal(city) {
+      modal.classList.add('active');
+      weatherLoading.style.display = 'flex';
+      weatherContent.style.display = 'none';
+      
+      document.getElementById('w-city-name').textContent = city.name + " · 实况天气";
+
+      try {
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m`);
+        if (!res.ok) throw new Error("Network error");
+        const data = await res.json();
+        
+        const current = data.current;
+        const info = getWeatherInfo(current.weather_code);
+
+        document.getElementById('w-temp').textContent = Math.round(current.temperature_2m);
+        document.getElementById('w-status').textContent = info.text;
+        document.getElementById('w-icon').textContent = info.icon;
+        document.getElementById('w-humidity').textContent = current.relative_humidity_2m + '%';
+        document.getElementById('w-wind').textContent = current.wind_speed_10m.toFixed(1);
+
+        weatherLoading.style.display = 'none';
+        weatherContent.style.display = 'block';
+
+      } catch (err) {
+        console.error(err);
+        document.getElementById('w-status').textContent = "获取失败，请稍后再试";
+        document.getElementById('w-icon').textContent = "⚠️";
+        document.getElementById('w-temp').textContent = "--";
+        weatherLoading.style.display = 'none';
+        weatherContent.style.display = 'block';
+      }
+    }
+
+    closeBtn.onclick = () => {
+      modal.classList.remove('active');
+    };
+
+    // Close on overlay click
+    modal.onclick = (e) => {
+      if (e.target === modal) {
+        modal.classList.remove('active');
+      }
+    };
+
+    // Close on Esc key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('active')) {
+        modal.classList.remove('active');
+      }
+    });
+    </script>
+</body>
+
+</html>
